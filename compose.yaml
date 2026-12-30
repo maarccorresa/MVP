@@ -1,0 +1,38 @@
+services:
+  app:
+    build: .
+    environment:
+      MVP_USER: ${MVP_USER:-admin}
+      MVP_PASSWORD: ${MVP_PASSWORD:?Set MVP_PASSWORD in .env}
+      MVP_DB: /data/clients.sqlite3
+      MVP_BIND: 0.0.0.0
+      MVP_REGION: ${MVP_REGION:-ES}
+      MVP_PORT: "3000"
+      MVP_PUBLIC_PORT: ${MVP_PORT:-3000}
+    ports:
+      - "127.0.0.1:${MVP_PORT:-3000}:3000"
+    volumes:
+      - mvp_data:/data
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+  worker:
+    build: .
+    command: ["python", "-m", "mvp", "watch"]
+    environment:
+      MVP_DB: /data/clients.sqlite3
+      MVP_REGION: ${MVP_REGION:-ES}
+      MVP_AUTO_IMPORT: ${MVP_AUTO_IMPORT:-1}
+      MVP_IMPORTS: /imports
+      MVP_CONFIG: /config
+    volumes:
+      - mvp_data:/data
+      - ./imports:/imports:ro
+      - ./config:/config:ro
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+volumes:
+  mvp_data:

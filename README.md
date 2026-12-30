@@ -13,7 +13,7 @@ cp .env.example .env
 nano .env
 ```
 
-Configura una contraseña propia, de al menos 16 caracteres (por ejemplo, una generada con un gestor de contraseñas). No uses una contraseña de ejemplo ni la subas a GitHub.
+Configura una contraseña propia, de al menos 16 caracteres (por ejemplo, una generada con un gestor de contraseñas). Ponla entre comillas simples en `.env` si contiene caracteres especiales. No uses una contraseña de ejemplo ni la subas a GitHub.
 
 ```dotenv
 MVP_USER=admin
@@ -150,7 +150,15 @@ docker compose up -d
 
 Los perfiles viven en el volumen Docker `mvp_data`, en SQLite WAL, con índices por campo/valor y palabras de nombre. El worker guarda solo la huella SHA-256 de cada importación, estado y contadores agregados; no guarda el archivo ni su nombre ni vincula filas a sus fuentes. Una importación completada no se repite al reiniciar. Una interrumpida reanuda desde su último lote confirmado si el contenido y mapeo son idénticos. Un error puede dejar lotes ya confirmados; corrige la causa y reinicia el worker. Cambiar datos o mapeo crea una nueva importación y puede crear nuevas fichas parciales, por lo que es importante validar el formato primero.
 
-SQLite es una decisión del primer MVP, por simplicidad y para un único worker local. Tiene procesamiento incremental y búsquedas indexadas, no garantía de tiempo para seis millones de líneas; depende del número de campos, coincidencias, disco y CPU. No hay un banco de prueba a escala completa. Si posteriormente necesitamos varios workers o acceso multiusuario, convendrá migrar a PostgreSQL.
+Si necesitas probar un archivo individual o identificar cuál da error, para primero el worker automático y ejecuta la importación manual:
+
+```bash
+docker compose stop worker
+docker compose run --rm worker python -m mvp import /imports/clientes.csv
+docker compose start worker
+```
+
+SQLite es una decisión del primer MVP, por simplicidad y para un único worker local. Tiene procesamiento incremental y búsquedas indexadas, no garantía de tiempo para seis millones de líneas; depende del número de campos, coincidencias, disco y CPU. En una prueba local con 100.000 filas sintéticas sencillas, la importación terminó en 7,2 segundos y una búsqueda exacta en aproximadamente 1 ms. No se ha hecho una prueba de carga a escala completa ni la misma prueba dentro de Docker. Si posteriormente necesitamos varios workers o acceso multiusuario, convendrá migrar a PostgreSQL.
 
 La aplicación requiere autenticación y solo publica el puerto en 127.0.0.1. No la expongas a la red, no cambies el puerto a 0.0.0.0 en Compose ni la despliegues en un hosting público. Es un MVP monooperador, no una plataforma multiusuario. No hay cifrado de base de datos a nivel de aplicación ni auditoría por usuario; usa un disco local cifrado, protege el acceso al equipo y al volumen Docker, y mantén copias cifradas. Haz una copia antes de unir fichas o importar grandes volúmenes.
 

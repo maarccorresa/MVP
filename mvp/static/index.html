@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MVP · Clientes</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar"><a href="/" class="brand"><span class="mark">M</span> MVP <span class="muted">/ Clientes</span></a><span class="local"><span></span> Entorno local</span></header>
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">MIGRACIÓN DE CLIENTES</p><h1>Directorio de clientes</h1><p class="muted">Consulta los datos consolidados o revisa fichas que necesitan unirse.</p></div>
+      <button id="refresh" class="secondary">Actualizar importación</button>
+    </section>
+    <section class="metrics" aria-label="Estado de importación">
+      <article><span>Registros procesados</span><strong id="processed">—</strong></article>
+      <article><span>Fichas creadas</span><strong id="created">—</strong></article>
+      <article><span>Registros vinculados</span><strong id="matched">—</strong></article>
+      <article><span>Omitidos</span><strong id="skipped">—</strong></article>
+    </section>
+    <section class="panel import-panel"><div><h2>Importación automática</h2><p id="import-status" class="muted" role="status">Comprobando estado…</p><p class="muted small">Copia los archivos autorizados a <code>imports/</code> después de terminar la copia, usando una extensión admitida. No se envían fuera del equipo.</p></div><code class="formats">CSV · TXT · JSON · SQL · SQLite</code></section>
+    <section class="panel">
+      <h2>Buscar cliente</h2>
+      <form id="search-form">
+        <label for="field">Campo</label><label for="query">Dato a buscar</label>
+        <button class="hidden" type="submit" tabindex="-1" aria-hidden="true">Buscar</button>
+        <select id="field"><option value="all">Todos los campos</option></select>
+        <input id="query" type="search" placeholder="Nombre, apellido, teléfono, DNI…" required minlength="2" maxlength="512" autocomplete="off" spellcheck="false">
+        <button type="submit">Buscar</button>
+      </form>
+      <p class="muted small">Los identificadores se buscan de forma exacta. Los nombres admiten palabras completas y prefijos.</p>
+    </section>
+    <section id="merge-panel" class="panel merge" hidden>
+      <div><h2>Revisión de fichas</h2><p id="selection" class="muted"></p><p class="small">Comprueba los datos antes de unir. Esta acción consolida los valores y elimina la ficha secundaria.</p></div>
+      <button id="merge-button" disabled>Unir fichas</button><button id="clear" class="secondary">Limpiar selección</button>
+    </section>
+    <section class="results-head"><h2>Resultados</h2><span id="result-status" role="status" class="muted">Introduce un dato para empezar.</span></section>
+    <div id="results"></div>
+    <button id="more" class="secondary" hidden>Mostrar más</button>
+  </main>
+</body>
+</html>
