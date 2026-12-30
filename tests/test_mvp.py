@@ -116,6 +116,38 @@ class MVPTest(unittest.TestCase):
         self.assertEqual(result[0]["full_name"],"Test O'Brien; Demo")
         self.assertEqual(len(result),2)
 
+    def test_key_value_text(self):
+        path=self.root/"labelled.txt"
+        path.write_text(
+            "First Name: Persona, Last Name: Sintética, City: Ejemplo, "
+            "Phone Number: +1 (202) 555-0100, IBAN Number: "+fake_iban()+", "
+            "Bank Name: Banco Ficticio, S.A.\n"
+            "First Name: Otra, Last Name: Persona, Phone Number: +12025550101, "
+            "Phone Number: +12025550102, Email: other@example.test\n",
+            encoding="utf-8")
+        # Simulate a previous failed import, then retry with the new reader.
+        with patch("mvp.worker.records", side_effect=ValueError("old parser")):
+            self.assertEqual(import_file(self.conn,path)["status"],"failed")
+        result=import_file(self.conn,path)
+        self.assertEqual(result["status"],"done")
+        self.assertEqual(result["processed"],2)
+        p=search(self.conn,"+12025550100")["results"][0]
+        self.assertEqual(p["nombre_completo"],["Persona Sintética"])
+        self.assertEqual(p["iban"],[fake_iban()])
+        self.assertEqual(p["banco"],["Banco Ficticio, S.A."])
+        self.assertNotIn("city",p)
+        p2=search(self.conn,"other@example.test")["results"][0]
+        self.assertEqual(p2["telefono"],["+12025550101","+12025550102"])
+
+    def test_key_value_specific_safe_error(self):
+        path=self.root/"bad.txt"
+        path.write_text("First Name: Ejemplo, Last Name: Prueba\n"
+                        "not-a-labelled-record private@example.test\n")
+        result=import_file(self.conn,path)
+        self.assertEqual(result["status"],"failed")
+        self.assertIn("clave: valor",result["error"])
+        self.assertNotIn("private@example.test",result["error"])
+
     def test_resume_and_ignore_duplicate_file(self):
         path=self.root/"data.csv"
         path.write_text("full_name,dni\n" + "\n".join(f"Ficticio {i},{fake_dni(i)}" for i in range(10)))

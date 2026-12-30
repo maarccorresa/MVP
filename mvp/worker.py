@@ -1,11 +1,13 @@
+import csv
 import fcntl
 import hashlib
 import json
 import os
+import sqlite3
 import time
 from pathlib import Path
 
-from .importers import EXTENSIONS, records
+from .importers import EXTENSIONS, ImportFormatError, records
 from .normalize import normalize
 from .store import connect, initialize, ingest
 
@@ -28,9 +30,17 @@ def fingerprint(path, mapping, banks, region):
     return h.hexdigest()
 
 def safe_error(exc):
-    # Never store exception text from parsers: it may contain private values.
+    # Only the reader's fixed messages may be stored; no source values.
+    if isinstance(exc, ImportFormatError):
+        return str(exc)
     if isinstance(exc, UnicodeError):
         return "Codificación incorrecta; indica encoding en el mapeo."
+    if isinstance(exc, csv.Error):
+        return "Texto delimitado incorrecto; revisa separadores y comillas."
+    if isinstance(exc, json.JSONDecodeError):
+        return "JSON incorrecto; revisa la estructura del archivo."
+    if isinstance(exc, sqlite3.DatabaseError):
+        return "Error de base de datos SQLite; verifica el formato y el espacio disponible."
     if isinstance(exc, OSError):
         return "No se pudo leer el archivo."
     return "Formato, contenido o mapeo incompatible. Revisa las instrucciones del README."

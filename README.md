@@ -40,13 +40,22 @@ Formatos admitidos:
 
 | Formato | Alcance del lector |
 |---|---|
-| CSV, TSV, TXT | Filas delimitadas por coma, punto y coma, tabulador o barra vertical; cabecera reconocida o mapeo explícito |
+| CSV, TSV, TXT | Filas delimitadas con cabecera/mapeo; también registros clave: valor con etiquetas separadas por comas |
 | JSON | Array de objetos; un objeto o array con clave envolvente hasta 16 MiB |
 | JSONL / NDJSON | Un objeto JSON por línea |
 | SQL | INSERT INTO ... (columnas) VALUES (...), con múltiples tuplas y valores literales. Nunca ejecuta el SQL |
 | DB, SQLite | Tablas de una base SQLite cerrada/sin WAL pendiente abierta de solo lectura |
 
 No interpreta automáticamente texto libre sin estructura, volcados binarios de otros motores, relaciones entre tablas sin identificadores comunes, PostgreSQL COPY, expresiones SQL, ni todos los dialectos de INSERT. Usa archivos CSV o JSONL normalizados para esos casos. No se carga un archivo entero en RAM; los arrays JSON se leen incrementalmente y se escriben lotes de 1.000 filas. Hay un límite de 16 MiB por registro/sentencia SQL; divide volcados gigantes en INSERT más pequeños.
+
+También se detecta automáticamente el siguiente formato TXT, con **una persona por línea** y datos etiquetados. Ejemplo ficticio:
+
+```text
+First Name: Persona, Last Name: Ejemplo, Phone Number: +12025550100, Bank Name: Banco Ficticio, S.A.
+First Name: Otra, Last Name: Persona, Email: otra@example.test, City: Ejemplo
+```
+
+Se reconocen etiquetas como First Name, Last Name, Phone Number, IBAN Number, Bank Name y Email. El lector conserva comas que formen parte del valor (como la del nombre de un banco) y admite etiquetas de contacto repetidas. No almacena los campos ajenos a la ficha (por ejemplo City). Si la detección automática no se ajusta al archivo, indica `"format": "key_value"` en su mapeo local. Usa `"format": "delimited"` para forzar el formato CSV.
 
 Ejemplo **ficticio**, sin credenciales ni datos de clientes reales:
 
@@ -87,7 +96,7 @@ Como coincide el nombre completo y el correo/teléfono, estos registros se conso
 | calle_1 | calle1, calle2, address2, direccion2 |
 | pais | pais, country, country_code |
 | banco | banco, bank, bank_name |
-| iban | iban, cuentaiban, bankiban |
+| iban | iban, IBAN Number, cuentaiban, bankiban |
 | ip | ip, ip_address, ipv4, ipv6 |
 
 Todos los campos admiten distintos valores por ficha, incluidos nombres alternativos. Se eliminan duplicados normalizados. Solo se crea el nombre completo automáticamente cuando están disponibles nombre y primer apellido; no se adivina cómo dividir un nombre compuesto. Si solo existe el nombre completo, se podrán buscar sus palabras aunque no se conozca la división exacta.

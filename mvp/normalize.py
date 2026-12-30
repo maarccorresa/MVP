@@ -25,7 +25,7 @@ ALIASES = {
     "calle_1": "calle1 calle2 street2 address2 direccion2 direccion1",
     "pais": "pais country countrycode countryname",
     "banco": "banco bank bankname entidadbancaria",
-    "iban": "iban ibans cuentaiban bankiban",
+    "iban": "iban ibans ibannumber numeroiban cuentaiban bankiban",
     "ip": "ip ips ipaddress direccionip ipv4 ipv6",
 }
 LOOKUP = {header(a): k for k, words in ALIASES.items() for a in words.split()}
